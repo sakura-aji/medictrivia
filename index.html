@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Medical Trivia — With a Twist</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F5F0;
+    --bg-card: #FFFFFF;
+    --bg-secondary: #F0EDE8;
+    --text-primary: #1A1A18;
+    --text-secondary: #6B6860;
+    --text-muted: #9B9890;
+    --border: rgba(26,26,24,0.12);
+    --border-strong: rgba(26,26,24,0.25);
+    --accent: #1D9E75;
+    --accent-light: #E1F5EE;
+    --accent-dark: #085041;
+    --red: #E24B4A;
+    --red-light: #FCEBEB;
+    --red-dark: #501313;
+    --amber: #BA7517;
+    --amber-light: #FAEEDA;
+    --purple: #534AB7;
+    --purple-light: #EEEDFE;
+    --purple-dark: #26215C;
+    --pink: #993556;
+    --pink-light: #FBEAF0;
+    --blue: #185FA5;
+    --blue-light: #E6F1FB;
+    --serif: 'DM Serif Display', Georgia, serif;
+    --mono: 'DM Mono', 'Courier New', monospace;
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --radius-lg: 16px;
+    --radius-xl: 24px;
+    --shadow-card: 0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+    --shadow-hover: 0 2px 8px rgba(0,0,0,0.1), 0 8px 32px rgba(0,0,0,0.06);
+  }
+
+  html { font-size: 16px; }
+
+  body {
+    font-family: var(--mono);
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 2rem 1rem 4rem;
+    background-image: radial-gradient(circle at 20% 20%, rgba(29,158,117,0.04) 0%, transparent 60%),
+                      radial-gradient(circle at 80% 80%, rgba(83,74,183,0.04) 0%, transparent 60%);
+  }
+
+  .container {
+    width: 100%;
+    max-width: 680px;
+  }
+
+  /* ─── HEADER ─── */
+  .site-header {
+    text-align: center;
+    padding: 2rem 0 2.5rem;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards;
+  }
+
+  .header-tag {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 14px;
+    margin-bottom: 1.25rem;
+  }
+
+  .site-title {
+    font-family: var(--serif);
+    font-size: clamp(2.4rem, 6vw, 3.5rem);
+    line-height: 1.05;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+  }
+
+  .site-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .site-subtitle {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+    max-width: 400px;
+    margin: 0 auto;
+  }
+
+  /* ─── SCREENS ─── */
+  .screen { display: none; }
+  .screen.active {
+    display: block;
+    animation: fadeUp 0.4s ease forwards;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ─── CATEGORY SELECT ─── */
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+    text-align: center;
+  }
+
+  .cat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 2rem;
+  }
+
+  .cat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.25rem;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+    box-shadow: var(--shadow-card);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    background: var(--cat-color, var(--accent));
+    transform: scaleX(0);
+    transition: transform 0.2s ease;
+  }
+
+  .cat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); }
+  .cat-card:hover::before { transform: scaleX(1); }
+
+  .cat-card.selected {
+    border-color: var(--cat-color, var(--accent));
+    box-shadow: 0 0 0 3px rgba(29,158,117,0.12), var(--shadow-hover);
+    transform: translateY(-2px);
+  }
+
+  .cat-card.selected::before { transform: scaleX(1); }
+
+  .cat-card[data-cat="etymology"] { --cat-color: var(--purple); }
+  .cat-card[data-cat="history"]   { --cat-color: var(--amber); }
+  .cat-card[data-cat="eponym"]    { --cat-color: var(--pink); }
+  .cat-card[data-cat="myth"]      { --cat-color: var(--accent); }
+
+  .cat-icon {
+    font-size: 22px;
+    margin-bottom: 10px;
+    display: block;
+    line-height: 1;
+  }
+
+  .cat-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-primary);
+    display: block;
+    margin-bottom: 4px;
+  }
+
+  .cat-desc {
+    font-size: 12px;
+    color: var(--text-secondary);
+    display: block;
+    line-height: 1.5;
+  }
+
+  .cat-count {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 8px;
+    display: block;
+  }
+
+  /* ─── BUTTONS ─── */
+  .btn-primary {
+    display: block;
+    width: 100%;
+    background: var(--text-primary);
+    color: var(--bg);
+    border: none;
+    border-radius: var(--radius-md);
+    padding: 1rem 2rem;
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: all 0.15s ease;
+    text-align: center;
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: #333330;
+    transform: translateY(-1px);
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-primary:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: transparent;
+    color: var(--text-primary);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    padding: 0.7rem 1.4rem;
+    font-family: var(--mono);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+
+  .btn-secondary:hover { background: var(--bg-secondary); transform: translateY(-1px); }
+
+  /* ─── QUIZ LAYOUT ─── */
+  .quiz-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    padding: 2rem;
+    box-shadow: var(--shadow-card);
+  }
+
+  .quiz-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .quiz-category-pill {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  .pill-etymology { background: var(--purple-light); color: var(--purple-dark); }
+  .pill-history   { background: var(--amber-light); color: #412402; }
+  .pill-eponym    { background: var(--pink-light); color: #4B1528; }
+  .pill-myth      { background: var(--accent-light); color: var(--accent-dark); }
+
+  .quiz-counter {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .progress-track {
+    height: 4px;
+    background: var(--bg-secondary);
+    border-radius: 2px;
+    margin-bottom: 1.75rem;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #5DCAA5);
+    border-radius: 2px;
+    transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .question-number {
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    margin-bottom: 0.6rem;
+  }
+
+  .question-text {
+    font-family: var(--serif);
+    font-size: clamp(1.2rem, 3vw, 1.45rem);
+    line-height: 1.45;
+    color: var(--text-primary);
+    margin-bottom: 2rem;
+  }
+
+  /* ─── OPTIONS ─── */
+  .options-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 1.5rem;
+  }
+
+  .option-btn {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 0.9rem 1rem;
+    cursor: pointer;
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 13.5px;
+    color: var(--text-primary);
+    line-height: 1.5;
+    transition: all 0.15s ease;
+    width: 100%;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    background: var(--bg-secondary);
+    border-color: var(--border-strong);
+    transform: translateX(3px);
+  }
+
+  .option-btn:disabled { cursor: default; }
+
+  .option-btn.correct {
+    background: var(--accent-light);
+    border-color: var(--accent);
+    color: var(--accent-dark);
+    transform: none;
+  }
+
+  .option-btn.wrong {
+    background: var(--red-light);
+    border-color: var(--red);
+    color: var(--red-dark);
+    transform: none;
+  }
+
+  .option-letter {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-muted);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    min-width: 22px;
+    height: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: all 0.15s;
+  }
+
+  .option-btn.correct .option-letter {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: white;
+  }
+
+  .option-btn.wrong .option-letter {
+    background: var(--red);
+    border-color: var(--red);
+    color: white;
+  }
+
+  /* ─── EXPLANATION ─── */
+  .explanation {
+    background: var(--bg-secondary);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    padding: 1rem 1.1rem;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-secondary);
+    margin-bottom: 1.5rem;
+    display: none;
+  }
+
+  .explanation.show { display: block; animation: fadeUp 0.3s ease forwards; }
+
+  .explanation.wrong-exp { border-color: var(--red); }
+
+  .exp-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    display: block;
+  }
+
+  .exp-label.correct-label { color: var(--accent); }
+  .exp-label.wrong-label { color: var(--red); }
+
+  /* ─── QUIZ FOOTER ─── */
+  .quiz-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .score-chip {
+    font-size: 13px;
+    color: var(--text-secondary);
+    background: var(--bg-secondary);
+    padding: 6px 14px;
+    border-radius: 20px;
+  }
+
+  .score-chip span { color: var(--text-primary); font-weight: 500; }
+
+  .btn-next {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--text-primary);
+    color: var(--bg);
+    border: none;
+    border-radius: var(--radius-md);
+    padding: 0.7rem 1.4rem;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: none;
+  }
+
+  .btn-next:hover { background: #333330; transform: translateY(-1px); }
+  .btn-next svg { transition: transform 0.15s; }
+  .btn-next:hover svg { transform: translateX(3px); }
+
+  /* ─── RESULTS ─── */
+  .results-header {
+    text-align: center;
+    padding: 2rem 0 1.5rem;
+  }
+
+  .score-ring-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1.5rem;
+  }
+
+  .score-ring {
+    position: relative;
+    width: 140px;
+    height: 140px;
+  }
+
+  .score-ring svg { transform: rotate(-90deg); }
+
+  .score-ring-track { fill: none; stroke: var(--bg-secondary); stroke-width: 8; }
+  .score-ring-fill {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-dasharray: 351;
+    stroke-dashoffset: 351;
+    transition: stroke-dashoffset 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .score-ring-text {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    text-align: center;
+  }
+
+  .score-big {
+    font-family: var(--serif);
+    font-size: 2.6rem;
+    line-height: 1;
+    color: var(--text-primary);
+    display: block;
+  }
+
+  .score-denom {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: block;
+    margin-top: 2px;
+  }
+
+  .results-title {
+    font-family: var(--serif);
+    font-size: 1.8rem;
+    margin-bottom: 0.6rem;
+    color: var(--text-primary);
+  }
+
+  .results-msg {
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.7;
+    max-width: 400px;
+    margin: 0 auto 2rem;
+  }
+
+  /* ─── REVIEW LIST ─── */
+  .review-title {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 1rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .review-item {
+    display: flex;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: flex-start;
+  }
+
+  .review-item:last-child { border-bottom: none; }
+
+  .review-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 5px;
+  }
+
+  .dot-ok { background: var(--accent); }
+  .dot-no { background: var(--red); }
+
+  .review-q {
+    font-size: 12px;
+    color: var(--text-secondary);
+    line-height: 1.5;
+    margin-bottom: 2px;
+  }
+
+  .review-a {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text-primary);
+  }
+
+  .results-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .results-actions .btn-primary { flex: 1; min-width: 160px; }
+  .results-actions .btn-secondary { flex: 1; min-width: 160px; justify-content: center; }
+
+  /* ─── FOOTER ─── */
+  .site-footer {
+    text-align: center;
+    margin-top: 3rem;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 480px) {
+    body { padding: 1rem 0.75rem 3rem; }
+    .cat-grid { grid-template-columns: 1fr; }
+    .quiz-card { padding: 1.5rem; }
+    .results-actions { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header class="site-header">
+    <span class="header-tag">Medical Quiz</span>
+    <h1 class="site-title">With a <em>Twist</em></h1>
+    <p class="site-subtitle">Not what you memorised for exams. The strange histories, forgotten words, and surprising facts behind medicine.</p>
+  </header>
+
+  <!-- SCREEN: CATEGORY SELECT -->
+  <div class="screen active" id="screen-title">
+    <p class="section-label">Choose a category</p>
+    <div class="cat-grid">
+      <button class="cat-card" data-cat="etymology" onclick="selectCat(this)">
+        <span class="cat-icon">Aa</span>
+        <span class="cat-name">Etymology</span>
+        <span class="cat-desc">Where medical words actually come from</span>
+        <span class="cat-count">7 questions</span>
+      </button>
+      <button class="cat-card" data-cat="history" onclick="selectCat(this)">
+        <span class="cat-icon">📜</span>
+        <span class="cat-name">Medical History</span>
+        <span class="cat-desc">First discoveries & forgotten pioneers</span>
+        <span class="cat-count">7 questions</span>
+      </button>
+      <button class="cat-card" data-cat="eponym" onclick="selectCat(this)">
+        <span class="cat-icon">🧬</span>
+        <span class="cat-name">Eponyms</span>
+        <span class="cat-desc">The real people behind the names</span>
+        <span class="cat-count">7 questions</span>
+      </button>
+      <button class="cat-card" data-cat="myth" onclick="selectCat(this)">
+        <span class="cat-icon">⚠</span>
+        <span class="cat-name">Myths Busted</span>
+        <span class="cat-desc">Things medicine taught wrong</span>
+        <span class="cat-count">7 questions</span>
+      </button>
+    </div>
+    <button class="btn-primary" id="start-btn" onclick="startGame()" disabled>Select a category to begin</button>
+  </div>
+
+  <!-- SCREEN: QUIZ -->
+  <div class="screen" id="screen-quiz">
+    <div class="quiz-card">
+      <div class="quiz-meta">
+        <span class="quiz-category-pill" id="quiz-pill">Etymology</span>
+        <span class="quiz-counter" id="quiz-counter">1 / 7</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width: 0%"></div>
+      </div>
+      <p class="question-number" id="q-num">Question 1</p>
+      <p class="question-text" id="q-text"></p>
+      <div class="options-list" id="options-list"></div>
+      <div class="explanation" id="explanation">
+        <span class="exp-label" id="exp-label">Correct</span>
+        <span id="exp-text"></span>
+      </div>
+      <div class="quiz-footer">
+        <div class="score-chip">Score: <span id="score-display">0</span></div>
+        <button class="btn-next" id="btn-next" onclick="nextQuestion()">
+          Next
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN: RESULTS -->
+  <div class="screen" id="screen-results">
+    <div class="results-header">
+      <div class="score-ring-wrap">
+        <div class="score-ring">
+          <svg width="140" height="140" viewBox="0 0 140 140">
+            <circle class="score-ring-track" cx="70" cy="70" r="56"/>
+            <circle class="score-ring-fill" id="ring-fill" cx="70" cy="70" r="56"/>
+          </svg>
+          <div class="score-ring-text">
+            <span class="score-big" id="res-score">0</span>
+            <span class="score-denom" id="res-denom">/ 7</span>
+          </div>
+        </div>
+      </div>
+      <h2 class="results-title" id="res-title">Not bad.</h2>
+      <p class="results-msg" id="res-msg"></p>
+    </div>
+
+    <div class="quiz-card">
+      <p class="review-title">Question review</p>
+      <div id="review-list"></div>
+    </div>
+
+    <div class="results-actions">
+      <button class="btn-primary" onclick="restartSame()">Play again</button>
+      <button class="btn-secondary" onclick="goHome()">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <path d="M8 2L2 7v7h4v-4h4v4h4V7L8 2z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+        Change category
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<footer class="site-footer">Medical Trivia with a Twist</footer>
+
+<script>
+const QUESTIONS = {
+  etymology: [
+    { q: "The word 'muscle' comes from the Latin word for what animal?", opts: ["Snake","Worm","Mouse","Eel"], ans: 2, exp: "'Musculus' is Latin for 'little mouse.' Romans noticed how a flexing muscle under the skin looked like a mouse moving beneath cloth. Next time you flex, remember you're showing off your mice." },
+    { q: "The term 'malaria' literally translates to what in Italian?", opts: ["Bad water","Bad air","Swamp fever","Night sickness"], ans: 1, exp: "'Mala aria' means 'bad air' in Italian — because people once believed swamp vapors caused the disease. The actual culprit (Plasmodium parasites via mosquitoes) wasn't confirmed until 1897." },
+    { q: "The word 'candidate' and which body part share a Latin root meaning 'bright white'?", opts: ["Teeth","Hair","Skin","White blood cells"], ans: 2, exp: "Both from 'candidus,' meaning bright white. Roman candidates wore white togas. Leukocytes share a parallel root — 'leuko' from Greek also means white." },
+    { q: "The medical term 'sinister' originally referred to which side of the body?", opts: ["Right","Left","Back","Front"], ans: 1, exp: "In Latin, 'sinister' simply meant 'left.' Romans considered the left side unlucky — omens on the left were bad — which is how the word evolved to mean evil or threatening." },
+    { q: "The Greek root 'iatr' — as in 'psychiatry' — means what?", opts: ["Mind","Healer","Disease","Body"], ans: 1, exp: "'Iatros' is Greek for physician or healer. Psychiatry = healing the mind, pediatrics = healing children, geriatrics = healing old age." },
+    { q: "The word 'hysterical' derives from the Greek term for what organ?", opts: ["Brain","Heart","Uterus","Liver"], ans: 2, exp: "'Hysteria' comes from 'hystera,' meaning uterus. Ancient Greeks believed emotional disturbances in women were caused by a wandering uterus. The term persisted in medicine until the 20th century." },
+    { q: "What does 'appendix' literally mean in Latin, explaining its anatomical name?", opts: ["Hanging thing","Small pouch","Worm-like","Blind end"], ans: 0, exp: "'Appendix' comes from 'appendere' — to hang upon. The vermiform appendix is literally a thing that hangs off the cecum. Similarly, a book appendix 'hangs' at the end." }
+  ],
+  history: [
+    { q: "Ignaz Semmelweis discovered handwashing could prevent deaths — and was largely ignored. What institution ultimately committed him?", opts: ["A debtor's prison","A psychiatric asylum","A military hospital","A monastery"], ans: 1, exp: "Semmelweis reduced mortality from 10% to 1% with handwashing, then was committed to a mental asylum in 1865 — possibly by colleagues. He died there two weeks later, likely from infection. Germ theory was vindicated shortly after." },
+    { q: "The first operation under general anesthesia in 1846 took place where?", opts: ["A barber shop","A university lecture theatre","A church basement","A private home"], ans: 1, exp: "William Morton demonstrated ether anesthesia at Massachusetts General Hospital's surgical amphitheatre — now called the Ether Dome — in October 1846. The surgeon declared: 'Gentlemen, this is no humbug.'" },
+    { q: "How did Alexander Fleming describe his accidental discovery of penicillin in 1928?", opts: ["A miracle","An interesting observation","A nuisance mould","A contaminated failure"], ans: 1, exp: "Fleming noted it as 'an interesting observation.' He published, but didn't pursue it clinically. Florey and Chain developed it into medicine over a decade later." },
+    { q: "Christiaan Barnard trained his heart transplant technique on what subjects?", opts: ["Pigs","Dogs","Cadavers","Artificial hearts"], ans: 1, exp: "Barnard refined his technique extensively in dogs before the famous 1967 human transplant. The patient, Louis Washkansky, survived 18 days." },
+    { q: "In medieval medicine, physicians diagnosed patients partly by doing what with their urine?", opts: ["Testing its pH","Tasting it","Burning it","Measuring temperature"], ans: 1, exp: "Uroscopy was a central diagnostic tool. Physicians examined urine by color, smell, taste, and consistency. Diabetes was identified by sweet-tasting urine — 'mellitus' in diabetes mellitus means 'honey-sweet.'" },
+    { q: "Röntgen discovered X-rays in 1895. What did he X-ray first to demonstrate the technology publicly?", opts: ["His own chest","His wife's hand","A dead cat","An iron safe"], ans: 1, exp: "Röntgen X-rayed his wife Anna's hand, revealing her bones and wedding ring. Her reaction upon seeing the image was reportedly: 'I have seen my own death.'" },
+    { q: "Before the stethoscope was invented, how did physicians listen to the heart?", opts: ["Ear directly on the chest","Hollow animal bones","Speaking tubes","Pulse monitoring only"], ans: 0, exp: "Direct auscultation — ear on chest — was standard. René Laennec invented the stethoscope in 1816, reportedly because he was embarrassed to put his ear on a young woman's chest. He rolled paper into a tube instead." }
+  ],
+  eponym: [
+    { q: "Dr. Harvey Cushing described the syndrome bearing his name — but what was notable about his documentation method?", opts: ["He used himself as the subject","He kept detailed illustrated case journals","He denied it existed for years","He named it after a patient"], ans: 1, exp: "Cushing was a meticulous artist who documented cases with hand-drawn illustrations. His 1932 paper described 12 cases with detailed drawings. This precision helped establish the syndrome definitively." },
+    { q: "The Fallopian tubes are named after Gabriele Falloppio. What else did he falsely claim to have invented?", opts: ["The thermometer","The condom","The speculum","Surgical gloves"], ans: 1, exp: "Falloppio claimed he invented the linen sheath condom as syphilis prevention, though similar devices existed earlier. His 1564 description was the first published account, which he tested on 1,100 men." },
+    { q: "Lou Gehrig's disease (ALS) is named after a baseball player. What did Gehrig famously call himself despite his diagnosis?", opts: ["The unluckiest man alive","The luckiest man alive","A man betrayed by fate","A victim of the game"], ans: 1, exp: "In his farewell speech on July 4, 1939, Gehrig called himself 'the luckiest man on the face of the Earth.' The speech was delivered 17 days after his diagnosis." },
+    { q: "Kaposi's sarcoma is named after Moritz Kaposi. What was his birth name before he changed it?", opts: ["Moritz Kohn","Moritz Klein","Moritz Kahn","Moritz Kern"], ans: 0, exp: "Kaposi was born Moritz Kohn but changed his surname to Kaposi — after Kaposvár, his birthplace in Hungary — partly to avoid antisemitism in 19th-century Vienna." },
+    { q: "The Heimlich maneuver (1974) replaced what traditional first-aid response for choking?", opts: ["Mouth-to-mouth","Back slaps","Chest compressions","Finger sweeps"], ans: 1, exp: "Back slapping was standard protocol. Heimlich argued this could drive objects deeper. The debate with back slaps has never fully resolved — current guidelines actually combine both." },
+    { q: "Alzheimer's original brain slides from his first 1906 case — what happened to them?", opts: ["Destroyed in WWII","Lost, then rediscovered in 1998","Stolen and sold","Mislabeled as a different case"], ans: 1, exp: "Alzheimer's original slides from patient Auguste Deter were lost in a Munich basement and rediscovered in 1998. Re-analysis confirmed his original description and revealed she also had arteriosclerosis." },
+    { q: "Parkinson's disease is named after James Parkinson. What was his main occupation besides medicine?", opts: ["Geologist and fossil collector","Botanist and herbalist","Lawyer and politician","Priest and physician"], ans: 0, exp: "Parkinson was an avid geologist who helped found the Geological Society of London. He published significant works on fossils and paleontology — all while also writing his 1817 'Essay on the Shaking Palsy.'" }
+  ],
+  myth: [
+    { q: "The idea that humans only use 10% of their brain — where does this myth most likely originate?", opts: ["A misquote of Einstein","William James writing about unused mental potential","A 1940s neurology textbook","A 1920s self-help book"], ans: 1, exp: "William James wrote that humans only meet a fraction of their 'mental potential' — which got distorted over decades. Brain imaging shows virtually all regions are active; unused neurons die, so 90% couldn't lie dormant." },
+    { q: "Blood in veins appears blue through the skin. What actually causes this visual illusion?", opts: ["Veins reflect blue light more strongly","Skin scatters light differently at depth","Deoxygenated blood appears darker on ultrasound","The myth has no physical basis"], ans: 1, exp: "Subcutaneous tissue scatters red wavelengths more than blue, and blue light reflects back to the eye more prominently from superficial vessels. Venous blood is darker red — not blue." },
+    { q: "The tongue taste map (sweet front, bitter back) is based on a mistranslation of whose work?", opts: ["Wilhelm Wundt's 1901 paper","D.P. Hanig's 1901 paper","Pavlov's conditioning experiments","Freud's sensory writings"], ans: 1, exp: "D.P. Hanig's paper showed slight regional variation, grossly exaggerated in later English translations. It entered textbooks as a strict map. Taste receptors for all flavors are distributed across the entire tongue." },
+    { q: "The claim that shaving makes hair grow back thicker — how was this definitively tested?", opts: ["A 1920s military study of shaved limbs","Shaving one leg and measuring regrowth against the other","Microscopic analysis of follicle depth changes","It has never been formally studied"], ans: 1, exp: "Studies shaved one limb and compared regrowth to an unshaved control over months. No difference in thickness, color, or rate was found. The illusion comes from the blunt stubble edge feeling coarser than a natural tapered tip." },
+    { q: "The 'fact' that we swallow 8 spiders a year in our sleep — what is the most likely origin?", opts: ["A 1993 column about internet misinformation","A Victorian pest control pamphlet","A 1960s sleep study gone wrong","Ancient folklore"], ans: 0, exp: "Lisa Holst published a 1993 column in PC Professional arguing people believe anything forwarded online. She fabricated a list of false 'facts' including the spider claim — as a demonstration. It then spread as genuine." },
+    { q: "Patients in vegetative states are often called 'brain dead.' Why is this medically inaccurate?", opts: ["The brainstem still functions in vegetative states","Vegetative states are temporary by definition","EEG always shows activity in vegetative states","Brain dead is no longer a clinical term"], ans: 0, exp: "Brain death requires total cessation of all brain function including the brainstem. Vegetative state means loss of awareness with preserved brainstem functions like breathing, heart rate, and sleep-wake cycles. They are entirely different diagnoses." },
+    { q: "Sugar causing hyperactivity in children has been studied extensively. What do double-blind trials consistently show?", opts: ["Sugar causes brief activity spikes","Sugar has no measurable effect on behavior","Only refined sugar, not natural sugar, causes effects","Effects are age-dependent — under 5 only"], ans: 1, exp: "A 1995 JAMA meta-analysis of 23 trials found no evidence sugar affects children's behavior. Parents who believed their child had consumed sugar rated behavior as more hyperactive — even when given a placebo. Classic expectation bias." }
+  ]
+};
+
+let selectedCat = null;
+let questions = [];
+let current = 0;
+let score = 0;
+let answered = false;
+let reviewData = [];
+
+const LABELS = { etymology: 'Etymology', history: 'Medical History', eponym: 'Eponyms', myth: 'Myths Busted' };
+const PILL_CLASSES = { etymology: 'pill-etymology', history: 'pill-history', eponym: 'pill-eponym', myth: 'pill-myth' };
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const el = document.getElementById(id);
+  el.classList.add('active');
+}
+
+function selectCat(btn) {
+  document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedCat = btn.dataset.cat;
+  const sb = document.getElementById('start-btn');
+  sb.disabled = false;
+  sb.textContent = `Start ${LABELS[selectedCat]} →`;
+}
+
+function startGame() {
+  if (!selectedCat) return;
+  const pool = [...QUESTIONS[selectedCat]];
+  questions = pool.sort(() => Math.random() - 0.5).slice(0, 7);
+  current = 0; score = 0; answered = false; reviewData = [];
+  showScreen('screen-quiz');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  answered = false;
+
+  const pill = document.getElementById('quiz-pill');
+  pill.textContent = LABELS[selectedCat];
+  pill.className = 'quiz-category-pill ' + PILL_CLASSES[selectedCat];
+
+  document.getElementById('quiz-counter').textContent = `${current + 1} / ${questions.length}`;
+  document.getElementById('progress-fill').style.width = `${(current / questions.length) * 100}%`;
+  document.getElementById('q-num').textContent = `Question ${current + 1}`;
+  document.getElementById('q-text').textContent = q.q;
+  document.getElementById('score-display').textContent = score;
+
+  const exp = document.getElementById('explanation');
+  exp.className = 'explanation';
+  document.getElementById('exp-text').textContent = '';
+
+  const list = document.getElementById('options-list');
+  list.innerHTML = '';
+  const letters = ['A','B','C','D'];
+  q.opts.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-letter">${letters[i]}</span><span>${opt}</span>`;
+    btn.onclick = () => pick(i);
+    list.appendChild(btn);
+  });
+
+  const nb = document.getElementById('btn-next');
+  nb.style.display = 'none';
+}
+
+function pick(idx) {
+  if (answered) return;
+  answered = true;
+  const q = questions[current];
+  const btns = document.querySelectorAll('.option-btn');
+
+  btns.forEach((btn, i) => {
+    btn.disabled = true;
+    if (i === q.ans) btn.classList.add('correct');
+    else if (i === idx) btn.classList.add('wrong');
+  });
+
+  const correct = idx === q.ans;
+  if (correct) score++;
+
+  reviewData.push({ q: q.q, answer: q.opts[q.ans], correct });
+
+  const exp = document.getElementById('explanation');
+  const label = document.getElementById('exp-label');
+  const text = document.getElementById('exp-text');
+
+  label.textContent = correct ? '✓ Correct' : '✗ Incorrect';
+  label.className = 'exp-label ' + (correct ? 'correct-label' : 'wrong-label');
+  text.textContent = q.exp;
+  exp.className = 'explanation show' + (correct ? '' : ' wrong-exp');
+
+  document.getElementById('score-display').textContent = score;
+
+  const nb = document.getElementById('btn-next');
+  nb.style.display = 'inline-flex';
+  nb.innerHTML = current < questions.length - 1
+    ? 'Next <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+    : 'See results <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+}
+
+function nextQuestion() {
+  current++;
+  if (current >= questions.length) showResults();
+  else renderQuestion();
+}
+
+function showResults() {
+  showScreen('screen-results');
+  const total = questions.length;
+  const pct = score / total;
+  const circ = 2 * Math.PI * 56;
+
+  document.getElementById('res-score').textContent = score;
+  document.getElementById('res-denom').textContent = `/ ${total}`;
+
+  setTimeout(() => {
+    const fill = document.getElementById('ring-fill');
+    fill.style.strokeDashoffset = circ * (1 - pct);
+  }, 100);
+
+  let title, msg;
+  if (pct === 1)        { title = 'Perfect round.';   msg = 'Every answer correct. You either read widely or you\'re annoyingly brilliant. Either way.'; }
+  else if (pct >= 0.71) { title = 'Sharp.';           msg = 'Most clinicians would miss a few of these. The strange edges of medicine clearly suit you.'; }
+  else if (pct >= 0.43) { title = 'Not bad.';         msg = 'Solid clinical knowledge. The stranger corners will come with more reading.'; }
+  else                  { title = 'Room to grow.';    msg = 'Harder than it looks, right? The history and language of medicine is genuinely weird.'; }
+
+  document.getElementById('res-title').textContent = title;
+  document.getElementById('res-msg').textContent = msg;
+
+  const rl = document.getElementById('review-list');
+  rl.innerHTML = '';
+  reviewData.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'review-item';
+    div.innerHTML = `
+      <span class="review-dot ${item.correct ? 'dot-ok' : 'dot-no'}"></span>
+      <div>
+        <p class="review-q">${item.q}</p>
+        <p class="review-a">${item.answer}</p>
+      </div>`;
+    rl.appendChild(div);
+  });
+}
+
+function restartSame() {
+  const pool = [...QUESTIONS[selectedCat]];
+  questions = pool.sort(() => Math.random() - 0.5).slice(0, 7);
+  current = 0; score = 0; answered = false; reviewData = [];
+  showScreen('screen-quiz');
+  document.getElementById('ring-fill').style.strokeDashoffset = 351;
+  renderQuestion();
+}
+
+function goHome() {
+  document.querySelectorAll('.cat-card').forEach(c => c.classList.remove('selected'));
+  selectedCat = null;
+  const sb = document.getElementById('start-btn');
+  sb.disabled = true;
+  sb.textContent = 'Select a category to begin';
+  document.getElementById('ring-fill').style.strokeDashoffset = 351;
+  showScreen('screen-title');
+}
+</script>
+</body>
+</html>
